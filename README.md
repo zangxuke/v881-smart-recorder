@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Status-Board%20Verified-success">
 </p>
 
-![手机与 V881 板端单向视频通话实测](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-video-call.png)
+![手机与 V881 板端单向视频通话实测](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-video-call.png?v=2)
 
 <sub>上图：iPhone 上的 PortSIP 客户端正在与记录仪 `board` 通话（左 00:00:29，右 00:00:51）。大画面是板端摄像头经 H.264 硬编、RTP 推流后手机收到的实时视频，右上角仅为手机本地预览小窗，**人物已做像素化打码**。</sub>
 
@@ -82,23 +82,18 @@
 板卡实拍（上：插着 CSI 排线的 FoxPi 1 Pro 正面；下：板卡 + 摄像头模组）：
 
 <p>
-  <img src="https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-board-top.jpg" width="46%" alt="FoxPi 1 Pro 板卡实拍">
+  <img src="https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-board-top.jpg?v=2" width="46%" alt="FoxPi 1 Pro 板卡实拍">
   &nbsp;&nbsp;
-  <img src="https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-board-camera.jpg" width="46%" alt="FoxPi 板卡与摄像头模组实拍">
+  <img src="https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-board-camera.jpg?v=2" width="46%" alt="FoxPi 板卡与摄像头模组实拍">
 </p>
 
 ---
 
 ## 3. 系统架构
 
-![系统总体架构](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/arch-overview.png)
+![产品能力总览](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/arch-overview.png?v=2)
 
-从上到下分四层：
-
-1. **对端**：SIP 软电话（iPhone PortSIP / PC Linphone）、MQTT Broker（现场服务器或本地 EMQX）、HTTP 上传平台、NTP 服务器。
-2. **C 组件层**（本仓库）：`cx_sip*`、`cx_mqtt` + `cx_rec_ctl`、`cx_http_upload`、`cx_tts_*`、`ntpsync.sh`。
-3. **协议 / 媒体栈**：baresip 4.13、WebRTC AEC3、Paho MQTT C、libtwamr、libcurl、ALSA。
-4. **硬件与系统**：CPU / 内存 / 摄像头 / VENC / codec / 网卡，以及 Tina Linux 的驱动与只读根文件系统。
+图左侧是记录仪本体的六项能力，右侧是对接的外部系统，底部是硬件底座。代码目录也按能力对应：`sip/`（视频通话与回声消除）、`mqtt/`（远程控制）、`http_upload/`（录像与照片上传）、`tts/`（语音播报）、`ntp/`（自动校时）；底层用到的开源媒体 / 协议栈为 baresip 4.13、WebRTC AEC3、Paho MQTT C、libtwamr、libcurl 与 ALSA。
 
 一个实际运行时的进程视图：
 
@@ -136,11 +131,11 @@
 
 客户端侧设置（真实截图，iPhone PortSIP 高级设置）：对端声明 720P / 15 fps / 2048 Kbps，板端协商后按此出流。
 
-<p><img src="https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-client-video-settings.png" width="300" alt="客户端视频设置"></p>
+<p><img src="https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-client-video-settings.png?v=2" width="300" alt="客户端视频设置"></p>
 
 ### 4.2 信令与媒体链路
 
-![SIP 媒体链路](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/sip-pipeline.png)
+![SIP 媒体链路](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/sip-pipeline.png?v=2)
 
 **设计要点：**
 
@@ -192,7 +187,7 @@
 | 延迟估计 dly | 乱跳（0 ~ 200 ms） | **稳定在 52 ms 附近** |
 | 持续时间 | 约 26 s 后失效 | **60 s 全程有效** |
 
-![AEC 调优前后对比](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/aec-result.png)
+![AEC 调优前后对比](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/aec-result.png?v=2)
 
 <sub>说明：此图是把板端实测日志（att/ERLE/dly 序列）整理成的数据图，不是截图。分析脚本见 `sip/scripts/analyze_aec_dump.py`。</sub>
 
@@ -215,7 +210,7 @@
 
 与视频通话**完全独立**的后台进程。静态编译 Paho MQTT C（`libpaho-mqtt3c.a`，编入 `SSLSocket.c` 并链接 OpenSSL），板上无需部署 `.so`；同一份二进制通过 `-s` 切换明文 / TLS。
 
-![MQTT 协议与属性设计](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/mqtt-protocol.png)
+![MQTT 协议与属性设计](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/mqtt-protocol.png?v=2)
 
 ### 5.1 主题与消息
 
