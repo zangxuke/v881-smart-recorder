@@ -1,0 +1,5 @@
+This is a text to speech test for the tracker device.
+
+The battery level is 80 percent, and the GPS fix is normal. Please keep your safety helmet on while working in the area.
+
+If there is an emergency, press and hold the button for three seconds to send an SOS alert.

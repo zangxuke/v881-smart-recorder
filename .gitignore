@@ -1,0 +1,47 @@
+# ---------- OS / editor ----------
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# ---------- WorkBuddy / 本地资料（不进仓库） ----------
+.workbuddy/
+*.xlsx
+*.ref/
+/*.tar.gz
+
+# ---------- 构建产物 ----------
+build/
+lib/
+dist/
+out/
+*.o
+*.a
+*.so
+*.so.*
+
+# ---------- 日志 / 抓包 / 导出流 ----------
+*.log
+*.pid
+*.tmp
+*.h264
+*.pcap
+__pycache__/
+*.pyc
+.probe*
+
+# ---------- 本地工具链 / 缓存 ----------
+.venv/
+third_party/paho-mqtt-c/lib/
+third_party/paho-mqtt-c/include/
+third_party/prefix/
+third_party/prefix-rv32/
+third_party/src/
+third_party/sysroot/
+third_party/tools-venv/
+third_party/src-rv32/
+third_party/curl/
+.cxenv
+.cxenv.*
+sip/_mpi_isp.h

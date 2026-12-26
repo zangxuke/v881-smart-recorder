@@ -1,0 +1,32 @@
+build/
+lib/
+dist/
+_test/
+uploads/
+__pycache__/
+
+# 无 root 环境下 bootstrap.sh 的中间产物
+third_party/
+.cxenv
+.p.c
+.probe.c
+.probe.bin
+
+# upload_mp4.sh 的运行痕迹
+.server.log
+.server.pid
+upload.log
+make.log
+
+*.o
+*.a
+*.so
+*.so.*
+
+# 测试用大文件与离线 deb
+*.mp4
+*.bin
+*.deb
+
+# 但 test_media 里的素材是要保留的
+!test_media/*.mp4

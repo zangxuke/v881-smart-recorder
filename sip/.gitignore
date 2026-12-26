@@ -1,0 +1,9 @@
+build/
+lib/
+dist/
+third_party/src/
+third_party/prefix/
+*.o
+*.a
+*.so
+*.so.*

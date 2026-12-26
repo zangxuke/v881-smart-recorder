@@ -1,0 +1,5 @@
+中英混读测试：设备 SN 为 862123456789012，固件版本 V1.2.3。
+
+GPS 信号 12 颗卫星，HDOP 0.8，速度 3.5 km/h，海拔 128 米。
+
+Battery 电量 76%，温度 31.5 摄氏度。Please check the device status in the app.

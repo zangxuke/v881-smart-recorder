@@ -1,0 +1,20 @@
+# 构建产物
+build/
+lib/
+*.o
+*.a
+*.so
+*.so.*
+
+# 自测产物
+samples/*.amr
+samples/*.wav
+*.amr
+*.wav
+!samples/audio/*.amr
+!samples/audio/zh.wav
+
+# 编辑器
+.vscode/
+*.swp
+.DS_Store
