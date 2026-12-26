@@ -1,8 +1,8 @@
 # V881 智能记录仪 · 嵌入式 Linux 多媒体终端
 
-> 在全志 V881（2× RISC-V 核 + NPU）开发板上落地的**口袋记录仪**软件栈：
-> SIP 单向视频通话、WebRTC AEC3 回声消除、MQTT 远程控制、HTTP 大文件上传、离线 / 在线 TTS、NTP 校时。
-> 全部模块用 C99 编写、交叉编译到 `riscv32` musl 工具链，并在真实板卡（FoxPi 1 Pro）上完成实测。
+> 在全志 V881（2× RISC-V 核 + NPU）开发板上落地的**智能记录仪**产品：接上摄像头、麦克风和喇叭就能独立工作。
+> 已实现的功能：实时视频通话（单向视频 + 双向语音）、AEC3 回声消除、远程控制与参数下发、录像 / 照片上传、语音播报（文本转语音）、开机自动校时。
+> 产品软件用 C99 编写，交叉编译到 `riscv32` musl 工具链，全部功能在真实板卡（FoxPi 1 Pro）上完成实测。
 
 <p>
   <img src="https://img.shields.io/badge/Language-C99-555?logo=c">
@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Status-Board%20Verified-success">
 </p>
 
-![手机与 V881 板端单向视频通话实测](docs/images/real-video-call.png)
+![手机与 V881 板端单向视频通话实测](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-video-call.png)
 
 <sub>上图：iPhone 上的 PortSIP 客户端正在与记录仪 `board` 通话（左 00:00:29，右 00:00:51）。大画面是板端摄像头经 H.264 硬编、RTP 推流后手机收到的实时视频，右上角仅为手机本地预览小窗，**人物已做像素化打码**。</sub>
 
@@ -23,14 +23,14 @@
 
 ## 目录
 
-- [1. 这是什么](#1-这是什么)
+- [1. 产品简介](#1-产品简介)
 - [2. 硬件与运行环境](#2-硬件与运行环境)
 - [3. 系统架构](#3-系统架构)
-- [4. 模块一：SIP 单向视频通话](#4-模块一sip-单向视频通话)
-- [5. 模块二：MQTT 通信与录像参数控制](#5-模块二mqtt-通信与录像参数控制)
-- [6. 模块三：HTTP 流式上传](#6-模块三http-流式上传)
-- [7. 模块四：TTS 文本转 AMR 语音](#7-模块四tts-文本转-amr-语音)
-- [8. 模块五：NTP 开机校时](#8-模块五ntp-开机校时)
+- [4. 实时视频通话](#4-实时视频通话)
+- [5. 远程控制与参数下发](#5-远程控制与参数下发)
+- [6. 录像与照片上传](#6-录像与照片上传)
+- [7. 语音播报](#7-语音播报)
+- [8. 开机自动校时](#8-开机自动校时)
 - [9. 关键工程问题复盘](#9-关键工程问题复盘)
 - [10. 性能实测汇总](#10-性能实测汇总)
 - [11. 仓库结构](#11-仓库结构)
@@ -41,9 +41,9 @@
 
 ---
 
-## 1. 这是什么
+## 1. 产品简介
 
-这是一个**从零搭建并在真机上跑通**的嵌入式多媒体终端方案：板子接一路 CSI 摄像头、一个驻极体麦克风和一个喇叭，上电后自动联网、校时，随后可以像一台“对讲记录仪”一样工作：
+这是一台**从零搭建并在真机上跑通**的智能记录仪产品原型：板子接一路 CSI 摄像头、一个驻极体麦克风和一个喇叭，上电后自动联网、校时，随后可以像一台“对讲记录仪”一样工作：
 
 | 能力 | 实现方式 | 实测状态 |
 |---|---|---|
@@ -57,9 +57,9 @@
 
 **几个能体现工程量的点：**
 
-- 所有模块都面向一块**资源受限且系统被裁剪过**的板子：512 MB 内存、无 sudo、根文件系统只读（只有 `/mnt/UDISK` 可写）、无电池 RTC、无 DNS、busybox 没有 `timeout`。
+- 整套产品运行在一块**资源受限且系统被裁剪过**的板子：512 MB 内存、无 sudo、根文件系统只读（只有 `/mnt/UDISK` 可写）、无电池 RTC、无 DNS、busybox 没有 `timeout`。
 - 遇到问题靠**抓包（baresip trace）、串口日志、自写分析脚本（SPS 解析 / AEC dump 分析 / H.264 码流统计）**定位，而不是改参数试错；第 9 节记录了较有代表性的 8 个问题。
-- 编译链路完整：`webrtc-audio-processing`（meson + abseil + 三个 patch）、baresip 及其裁剪模块、Paho + OpenSSL、libcurl，全部有可复现的脚本。
+- 编译链路完整：`webrtc-audio-processing`（meson + abseil + 三个 patch）、baresip 及其裁剪后的组件、Paho + OpenSSL、libcurl，全部有可复现的脚本。
 
 ---
 
@@ -82,16 +82,16 @@
 板卡实拍（上：插着 CSI 排线的 FoxPi 1 Pro 正面；下：板卡 + 摄像头模组）：
 
 <p>
-  <img src="docs/images/real-board-top.jpg" width="46%" alt="FoxPi 1 Pro 板卡实拍">
+  <img src="https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-board-top.jpg" width="46%" alt="FoxPi 1 Pro 板卡实拍">
   &nbsp;&nbsp;
-  <img src="docs/images/real-board-camera.jpg" width="46%" alt="FoxPi 板卡与摄像头模组实拍">
+  <img src="https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-board-camera.jpg" width="46%" alt="FoxPi 板卡与摄像头模组实拍">
 </p>
 
 ---
 
 ## 3. 系统架构
 
-![系统总体架构](docs/images/arch-overview.png)
+![系统总体架构](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/arch-overview.png)
 
 从上到下分四层：
 
@@ -103,14 +103,14 @@
 一个实际运行时的进程视图：
 
 - **SIP 进程**（`cx_sip_test`）：单例，内部一个 `re` 事件循环线程；同进程内有 ALSA 采集播放、AEC 处理、VENC 取流与 RTP 发送。
-- **MQTT 进程**（`cx_mqtt_test`）：完全独立于 SIP，维护心跳、订阅 `property/set`、本地把参数写入 `/mnt/UDISK/rec.conf` 供其它模块读取（`cx_rec_ctl`）。
+- **MQTT 进程**（`cx_mqtt_test`）：完全独立于 SIP，维护心跳、订阅 `property/set`、本地把参数写入 `/mnt/UDISK/rec.conf` 供其它功能读取（`cx_rec_ctl`）。
 - **上传**（`cx_upload`）：按需执行，与 SIP 通过 `CX_CAM_USER_SIP` / `CX_CAM_USER_REC` 互斥令牌避免同时占用摄像头。
 - **TTS**：库形态，可被其它进程调用，也可用命令行把 txt 编成 `.amr` 文件。
 - **NTP**：由 `netup.sh` / `run.sh` 拉起 `ntpsync.sh` 后台守护，单实例、写日志到 `/mnt/UDISK/ntpsync.log`。
 
 ---
 
-## 4. 模块一：SIP 单向视频通话
+## 4. 实时视频通话
 
 > 目录：[`sip/`](sip/) ｜ 设计与选型文档：[`sip/docs/`](sip/docs/) ｜ API 说明：[`sip/readme.md`](sip/readme.md)
 
@@ -136,11 +136,11 @@
 
 客户端侧设置（真实截图，iPhone PortSIP 高级设置）：对端声明 720P / 15 fps / 2048 Kbps，板端协商后按此出流。
 
-<p><img src="docs/images/real-client-video-settings.png" width="300" alt="客户端视频设置"></p>
+<p><img src="https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/real-client-video-settings.png" width="300" alt="客户端视频设置"></p>
 
 ### 4.2 信令与媒体链路
 
-![SIP 媒体链路](docs/images/sip-pipeline.png)
+![SIP 媒体链路](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/sip-pipeline.png)
 
 **设计要点：**
 
@@ -192,7 +192,7 @@
 | 延迟估计 dly | 乱跳（0 ~ 200 ms） | **稳定在 52 ms 附近** |
 | 持续时间 | 约 26 s 后失效 | **60 s 全程有效** |
 
-![AEC 调优前后对比](docs/images/aec-result.png)
+![AEC 调优前后对比](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/aec-result.png)
 
 <sub>说明：此图是把板端实测日志（att/ERLE/dly 序列）整理成的数据图，不是截图。分析脚本见 `sip/scripts/analyze_aec_dump.py`。</sub>
 
@@ -209,13 +209,13 @@
 
 ---
 
-## 5. 模块二：MQTT 通信与录像参数控制
+## 5. 远程控制与参数下发
 
 > 目录：[`mqtt/`](mqtt/) ｜ 说明：[`mqtt/README.md`](mqtt/README.md)
 
-与 SIP **完全独立**的进程/模块。静态编译 Paho MQTT C（`libpaho-mqtt3c.a`，编入 `SSLSocket.c` 并链接 OpenSSL），板上无需部署 `.so`；同一份二进制通过 `-s` 切换明文 / TLS。
+与视频通话**完全独立**的后台进程。静态编译 Paho MQTT C（`libpaho-mqtt3c.a`，编入 `SSLSocket.c` 并链接 OpenSSL），板上无需部署 `.so`；同一份二进制通过 `-s` 切换明文 / TLS。
 
-![MQTT 协议与属性设计](docs/images/mqtt-protocol.png)
+![MQTT 协议与属性设计](https://cdn.jsdelivr.net/gh/zangxuke/v881-smart-recorder@master/docs/images/mqtt-protocol.png)
 
 ### 5.1 主题与消息
 
@@ -276,7 +276,7 @@
 
 ---
 
-## 6. 模块三：HTTP 流式上传
+## 6. 录像与照片上传
 
 > 目录：[`http_upload/`](http_upload/) ｜ 说明：[`http_upload/README.md`](http_upload/README.md)
 
@@ -299,7 +299,7 @@
 
 ---
 
-## 7. 模块四：TTS 文本转 AMR 语音
+## 7. 语音播报
 
 > 目录：[`tts/`](tts/) ｜ 说明：[`tts/readme.md`](tts/readme.md) ｜ 样例：[`tts/samples/`](tts/samples/)
 
@@ -330,7 +330,7 @@ TXT (自动识别 UTF-8 / GB2312 / GBK)
 
 ---
 
-## 8. 模块五：NTP 开机校时
+## 8. 开机自动校时
 
 > 文件：[`ntp/ntpsync.sh`](ntp/ntpsync.sh)
 
@@ -366,7 +366,7 @@ TXT (自动识别 UTF-8 / GB2312 / GBK)
 
 ## 10. 性能实测汇总
 
-| 模块 | 指标 | 实测值 | 条件 |
+| 功能 | 指标 | 实测值 | 条件 |
 |---|---|---|---|
 | SIP 视频 | 帧率 / 码率（本机） | 14.9 fps / 1203 kbps | 720p，H.264 硬编 |
 | SIP 视频 | 帧率 / 码率（本机） | 25.0 fps / 2630 kbps | 1080p，H.264 硬编 |
@@ -397,7 +397,7 @@ TXT (自动识别 UTF-8 / GB2312 / GBK)
 │   ├── cx_sip_vol.c           ← ALSA mixer 音量控制（线程安全）
 │   ├── cx_sip_test.c          ← 命令行测试 / 演示程序
 │   ├── Makefile
-│   ├── readme.md              ← 模块说明与 API
+│   ├── readme.md              ← 该功能的说明与 API
 │   ├── docs/                  ← 01 选型对比 / 02 方案设计 / 03 手机联调 / 04 板端出流
 │   ├── scripts/               ← 编译、部署、AEC patch、码流分析等脚本
 │   ├── tools/board_probe.sh   ← 板端环境探测
@@ -436,7 +436,7 @@ TXT (自动识别 UTF-8 / GB2312 / GBK)
 ### 12.1 通用说明
 
 - PC 端构建面向 Linux（Ubuntu 20.04+）；板端构建需要 Tina SDK 提供的 `riscv32-unknown-linux-musl-` 工具链与 V881 的 MPP 头文件 / 库（`AW_MPI_*`）。源码中不包含 SDK 私有头文件，板端编译时由 `--sysroot` 和 `-I` 指向 SDK 路径。
-- 各模块的 `Makefile` 都支持 `make deps` / `make` / `make lib` / `make clean` 等目标，详见各模块 README。
+- 各子目录的 `Makefile` 都支持 `make deps` / `make` / `make lib` / `make clean` 等目标，详见对应 README。
 - 板端部署脚本位于 `sip/scripts/`：`make_board.sh`、`build_board.sh`、`deploy_board.sh`、`push_nc.sh`（串口 + nc 推文件）、`netup.sh`（联网后自动拉起 NTP）。
 
 ### 12.2 SIP
@@ -496,7 +496,7 @@ sh /mnt/UDISK/ntpsync.sh &     # 通常由 netup.sh / run.sh 自动拉起
 cat /mnt/UDISK/ntpsync.log
 ```
 
-> 注意：各模块 README 中的示例账号、域名、IP、设备 SN 均已替换为占位值（`example.com`、`203.0.113.10`、`DemoPass123!` 等），实际使用时请换成你自己的环境。
+> 注意：文档中的示例账号、域名、IP、设备 SN 均已替换为占位值（`example.com`、`203.0.113.10`、`DemoPass123!` 等），实际使用时请换成你自己的环境。
 
 ---
 
